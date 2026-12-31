@@ -80,7 +80,7 @@ main,footer{position:relative;z-index:1}
 
 /* first screen */
 .hero{min-height:calc(100svh - 110px);padding-top:calc(var(--notice) + var(--bar) + 12px);display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:24px;align-items:center}
-.hero h1{font-size:clamp(58px,8.6vw,136px);line-height:.98;font-weight:700;letter-spacing:-.012em;max-width:6.4em}
+.hero h1{font-size:clamp(58px,8.4vw,118px);line-height:.98;font-weight:700;letter-spacing:-.012em}.hero h1 span{display:block;white-space:nowrap}
 .hero .lead{margin-top:26px;max-width:31em}
 .picker{margin-top:34px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:31em}
 .picker p{grid-column:1/-1;font-weight:600;margin-bottom:2px}
@@ -235,7 +235,7 @@ footer nav{display:grid;gap:0;margin-top:-9px;justify-items:start}footer nav a{t
 <main id="top">
   <section class="hero wrap" data-tone="ink">
     <div class="copy">
-      <h1>You think it. We build it.</h1>
+      <h1><span>You think it.</span> <span>We build it.</span></h1>
       <p class="lead">V75 is a software company in Georgetown, Guyana. We build AI assistants, logistics systems and mobile apps for clients at home and around the world.</p>
       <div class="picker" role="group" aria-labelledby="pick">
         <p id="pick">What do you want to build?</p>
@@ -13790,8 +13790,8 @@ function makeStage(canvas2) {
   }
   const key = new Ir("#ffffff", 2.5);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
-  key.shadow.radius = 9;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.radius = 5;
   key.shadow.bias = -6e-4;
   scene.add(key, key.target, new Rr("#eef2ff", "#39427a", 1.25));
   const rig = new Fn();
@@ -13902,11 +13902,12 @@ function makeStage(canvas2) {
   let place = { x: 0, y: 0, s: 400 }, off = { x: 0, y: 0, s: 0 }, seen2 = 1, placed = false;
   let loose = 0, looseTo = 0, pop = 0, ptr = [0, 0], turn = [0, 0], drag = 0, dragV = 0, held = false, clock = 0;
   let pose = { ...POSE.mark };
+  let ease = 1, slow = 0, ticks = 0;
   let fly = null, flyY = 0, starShift = 0, dirty = true;
   function resize() {
     W = innerWidth;
     H = innerHeight;
-    dpr = Math.min(devicePixelRatio || 1, W < 760 ? 2 : 1.75);
+    dpr = Math.min(devicePixelRatio || 1, W < 760 ? 2 : 1.5) * ease;
     gl2.setPixelRatio(dpr);
     gl2.setSize(W, H, false);
     cam.aspect = W / H;
@@ -14188,6 +14189,15 @@ function makeStage(canvas2) {
     } else if (fly.t > 1.6) fly = null;
   }
   function frame(dt) {
+    if (dt < 0.2 && ++ticks > 40) {
+      slow += ((dt > 0.0195 ? 1 : 0) - slow) * 0.04;
+      if (slow > 0.55 && dpr > 1) {
+        ease = Math.max(1 / Math.min(devicePixelRatio || 1, W < 760 ? 2 : 1.5), ease * 0.8);
+        slow = 0;
+        ticks = 0;
+        resize();
+      }
+    }
     dt = Math.min(dt, 0.05);
     clock += calm2 ? 0 : dt;
     if (fly) flight(dt);
@@ -14212,6 +14222,9 @@ function makeStage(canvas2) {
     launch,
     get shape() {
       return shape;
+    },
+    get dpr() {
+      return dpr;
     },
     get flying() {
       return !!fly;
@@ -14263,6 +14276,7 @@ var root = document.documentElement;
 var bar = $(".bar");
 var rail = $(".rail");
 var railNo = $(".rail span");
+var solids = $$(".solid");
 var anchors = $$(".anchor");
 var hero = anchors[0];
 var sections = $$("main [data-tone], main [data-head]");
@@ -14495,7 +14509,10 @@ if (stage) {
   let last = performance.now(), still = 0;
   const loop = (t) => {
     follow();
-    const r2 = live.getBoundingClientRect(), hid = r2.bottom < -innerHeight * 0.4 || r2.top > innerHeight * 1.4;
+    const r2 = live.getBoundingClientRect(), hid = r2.bottom < -innerHeight * 0.4 || r2.top > innerHeight * 1.4 || solids.some((s) => {
+      const b = s.getBoundingClientRect();
+      return b.top < -220 && b.bottom > innerHeight + 220;
+    });
     if (!hid) stage.frame((t - last) / 1e3);
     last = t;
     requestAnimationFrame(loop);
